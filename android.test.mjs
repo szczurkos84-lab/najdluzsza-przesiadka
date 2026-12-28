@@ -10,6 +10,7 @@ const check = (ok, name) => { console.log(ok ? 'OK  ' : 'BŁĄD', name); if (!ok
 check(await page.evaluate(() => document.fonts.ready.then(() => document.fonts.check('16px "Yeseva One"'))), 'czcionka z pakietu');
 check(await page.evaluate(() => !!window.Capacitor?.Plugins?.Share), 'systemowe udostępnianie');
 check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'brak przewijania w bok');
+check(await page.evaluate(() => getComputedStyle(document.body).backgroundColor !== 'rgba(0, 0, 0, 0)' && getComputedStyle(document.querySelector('nav')).backgroundColor !== 'rgba(0, 0, 0, 0)'), 'kolory działają w tym WebView: ' + await page.evaluate(() => navigator.userAgent.match(/Chrome\/\d+/)[0]));
 const date = new Date(Date.now() + 45 * 864e5).toISOString().slice(0, 10);
 await page.evaluate(d => { document.querySelector('#from').value = 'Gdańsk, Kraków'; document.querySelector('#to').value = 'Lizbona'; document.querySelector('#date').value = d; document.querySelector('#go').click(); }, date);
 await page.waitForFunction(() => !document.querySelector('#go').disabled, null, { timeout: 240000 });
@@ -22,5 +23,8 @@ if (await page.locator('[data-a=save]').count()) {
   await page.reload(); await page.waitForSelector('#saved article');
   check(await page.locator('#saved article').count() === 1, 'plan zapisany po ponownym otwarciu');
 }
+await dev.screenshot({ path: 'plany.png' });
+await page.evaluate(() => { location.hash = '#szukaj'; scrollTo(0, 0); });
+await page.waitForTimeout(800);
 await dev.screenshot({ path: 'ekran.png' });
 await dev.close();
