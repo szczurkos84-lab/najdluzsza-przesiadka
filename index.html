@@ -45,6 +45,11 @@ nav a{display:grid;justify-items:center;align-content:center;gap:2px;min-height:
 .params{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:12px 0}a{color:inherit}
 @media(max-width:820px){form,.bars,.params,.more{grid-template-columns:repeat(2,minmax(0,1fr))}.air{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:620px){.card{grid-template-columns:minmax(0,1fr)}.bars,.params{grid-template-columns:minmax(0,1fr)}.track i{font-size:12px;padding-left:4px}}
+#status{min-height:1.5em;scroll-margin-bottom:calc(84px + var(--sb))}#rt{scroll-margin-top:calc(16px + var(--st));outline:none}
+input,select{border-color:light-dark(#8a6d78,#9a7886)}main :focus-visible,nav :focus-visible{outline-color:var(--hot)}
+.bars a,.list a,label+.note a{display:inline-flex;align-items:center;min-height:44px}nav a{font-size:clamp(10px,3.2vw,13px)}.lane small b{white-space:nowrap}
+.bar{grid-template-columns:minmax(0,8em) minmax(30px,1fr) auto}
+@media(max-width:400px){form,.more{grid-template-columns:minmax(0,1fr)}.w2{grid-column:auto}}
 </style></head><body>
 <header class="band top" data-v="szukaj"><div class="wrap">
 <h1>Najdłuższa przesiadka wygrywa</h1>
@@ -63,11 +68,11 @@ nav a{display:grid;justify-items:center;align-content:center;gap:2px;min-height:
 </div></header>
 <main>
 <section class="band" data-v="szukaj"><div class="wrap">
-<div class="head"><div><h2 id="rt">Ranking</h2><p class="note" id="rn"></p></div>
+<div class="head"><div><h2 id="rt" tabindex="-1">Ranking</h2><p class="note" id="rn"></p></div>
 <label>Układaj według<select id="sort"><option value="bar">najdłużej przy barze</option><option value="pub">najpierw znane bary</option><option value="price">najtaniej</option><option value="late">największa szansa opóźnienia</option></select></label></div>
 <div class="key"><span><i class="f"></i>lot</span><span><i class="g"></i>dojście, kontrola, bramka</span><span><i class="b"></i>wspólny czas przy barze</span></div>
-<div id="list"></div></div></section>
-<section class="band" data-v="plany"><div class="wrap"><h2>Wasze plany</h2><p class="note">Zapisane na tym urządzeniu. Ceny z chwili zapisu, przed zakupem otwórz bilet.</p><div id="saved"></div></div></section>
+<div id="list" aria-live="off"></div></div></section>
+<section class="band" data-v="plany"><div class="wrap"><h2>Wasze plany</h2><p class="note">Zapisane na tym urządzeniu. Ceny z chwili zapisu, przed zakupem otwórz bilet.</p><div id="undo" role="status"></div><div id="saved"></div></div></section>
 <section class="band" data-v="linie"><div class="wrap">
 <h2>Które linie spóźniają się najczęściej</h2>
 <p>Udział przylotów spóźnionych o co najmniej 15 minut. Opóźnienie <b>drugiego</b> lotu wydłuża pobyt w barze, a opóźnienie pierwszego go skraca, dlatego ranking liczy oba.</p>
@@ -108,10 +113,13 @@ const CITY={CPH:'Kopenhaga',MUC:'Monachium',AMS:'Amsterdam',ZRH:'Zurych',LHR:'Lo
 const EX=[['LTN','Londyn','Wielka Brytania','06:15','07:35','W61601',140,'15:20','18:10','U22461',170,339,0,'29jqc79udn'],['BRS','Bristol','Wielka Brytania','10:30','12:05','FR8255',155,'20:55','23:20','U27692',145,396,0,'3yvcpw4p2y'],['STN','Londyn','Wielka Brytania','07:35','08:55','FR532',140,'16:10','19:00','FR1882',170,433,0,'yunvcx6vtg'],['BCN','Barcelona','Hiszpania','06:15','09:25','FR334',190,'15:30','16:35','U27694',125,532,0,'kxduf44cx3'],['ARN','Sztokholm','Szwecja','07:35','09:05','W61731',90,'18:15','21:50','TP783',275,652,0,'8v7xykthfv'],['AMS','Amsterdam','Holandia','14:20','16:15','KL1306',115,'21:15','23:10','KL1587',175,709,1,'tq7usndfz4'],['AMS','Amsterdam','Holandia','11:55','13:45','KL1304',110,'21:15','23:10','KL1587',175,709,1,'fbf3pw2rf7'],['AMS','Amsterdam','Holandia','06:45','08:40','KL1302',115,'16:55','18:50','KL2602',175,716,1,'qp5cjhys4c'],['FRA','Frankfurt','Niemcy','14:25','16:10','LH1381',105,'20:40','22:50','LH1172',190,916,1,'d274qh38yn'],['CPH','Kopenhaga','Dania','06:00','07:10','SK1758',70,'13:10','15:55','SK2801',225,933,1,'rssf3b275y'],['FRA','Frankfurt','Niemcy','06:10','07:55','LH1385',105,'12:40','14:50','LH1168',190,960,1,'s5f74x3sps'],['WAW','Warszawa','Polska','11:55','12:55','LO3836',60,'17:55','21:20','TP1207',265,1103,1,'cjmmg7k2dt'],['WAW','Warszawa','Polska','08:45','09:45','LO3832',60,'17:55','21:20','TP1207',265,1103,1,'vmj5n372n2']]
 .map(r=>({o:'Gdańsk',hub:r[0],city:r[1],country:r[2],dep1:ts('2027-03-12T'+r[3]+':00'),arr:ts('2027-03-12T'+r[4]+':00'),n1:r[5],d1:r[6],dep:ts('2027-03-12T'+r[7]+':00'),arr2:ts('2027-03-12T'+r[8]+':00'),n2:r[9],d2:r[10],c1:r[5].slice(0,2),c2:r[9].slice(0,2),price:r[11],one:!!r[12],url:'https://kiwi.com/u/'+r[13]}));
 const KEY='przesiadka-v2';let S={};try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
-S={q:{from:'Gdańsk',to:'Lizbona',date:'2027-03-12',flex:'0',min:4,max:10,night:false},p:{},hist:{},plans:[],...S};S.p={...DEF,...S.p};
+const DQ={from:'Gdańsk',to:'Lizbona',date:'2027-03-12',flex:'0',min:4,max:10,night:false},obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},nums=x=>Array.isArray(x)?x.filter(Number.isFinite):[];
+const leg=i=>i&&['o','hub','city','n1','n2','c1','c2'].every(k=>typeof i[k]==='string')&&['dep1','arr','dep','arr2','d1','d2','price'].every(k=>Number.isFinite(i[k]));
+S=obj(S);S={q:{...DQ,...obj(S.q)},p:Object.fromEntries(Object.entries({...DEF,...obj(S.p)}).filter(([k,v])=>k in DEF&&Number.isFinite(v))),hist:Object.fromEntries(Object.entries(obj(S.hist)).map(([k,v])=>[k,nums(v)]).filter(x=>x[1].length)),plans:(Array.isArray(S.plans)?S.plans:[]).filter(p=>p&&typeof p.to==='string'&&p.out&&['a','b','bar','last','price','inn'].every(k=>Number.isFinite(p[k]))&&Array.isArray(p.s)&&p.s.length&&p.s.every(leg)),last:S.last};S.p={...DEF,...S.p};
 const today=()=>{const n=new Date();return new Date(n-n.getTimezoneOffset()*M).toISOString().slice(0,10)};if(!(S.q.date>=today()))S.q.date=new Date(Date.now()+30*864e5).toISOString().slice(0,10);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-let data={origins:['Gdańsk'],to:'Lizbona',date:'2027-03-12',its:EX,at:'28.12.2026, 18:35',ex:true},mcp=null,plans=[];
+const EXD={origins:['Gdańsk'],to:'Lizbona',date:'2027-03-12',its:EX,at:'28.12.2026, 18:35',ex:true};
+let data=S.last&&Array.isArray(S.last.its)&&S.last.its.length&&S.last.its.every(leg)&&Array.isArray(S.last.origins)&&typeof S.last.to==='string'?S.last:EXD,mcp=null,plans=[];
 
 const air=c=>AIR[c]||[c,23.7,28,1];
 function late(code,flight,t){ // szansa ≥15 min i średnia liczba minut
@@ -119,47 +127,54 @@ function late(code,flight,t){ // szansa ≥15 min i średnia liczba minut
   const a=air(code),d=new Date(t),hr=d.getUTCHours(),mo=d.getUTCMonth(),k=hr<6?1.2:hr<=19?1.2+(hr-6)/13*11.1:9;
   const f=(.6+.4*k/7)*(mo>=5&&mo<=7?1.24:1),p=Math.min(.9,a[1]/100*f);return{p,m:p*(a[2]||28)}
 }
-function openMin(a,b){let s=0;const D=864e5,P=S.p;for(let d=Math.floor(a/D)*D;d<b;d+=D)s+=Math.max(0,Math.min(b,d+P.close*36e5)-Math.max(a,d+P.open*36e5));return s/M}
+const P0=i=>i.one?S.p.gate:Math.min(35,S.p.sgate);
+function wins(a,b){const D=864e5,P=S.p,o=[];for(let d=Math.floor(a/D)*D;d<b;d+=D){const x=Math.max(a,d+P.open*36e5),y=Math.min(b,d+P.close*36e5);if(y>x)o.push([x,y])}return o}
+function calc(s){
+  const P=S.p,A=i=>i.arr+(i.one?P.exit:P.sexit)*M,B=i=>i.dep-(i.one?P.gate:P.sgate)*M,a=Math.max(...s.map(A)),b=Math.min(...s.map(B)),w=wins(a,b);
+  const inn=Math.max(0,Math.max(...s.map(i=>A(i)+late(i.c1,i.n1,i.arr-i.d1*M).m*M))-a)/M,L=s.map(i=>[B(i),late(i.c2,i.n2,i.dep)]),add=Math.max(0,Math.min(...L.map(x=>x[0]+x[1].m*M))-b)/M,first=L.filter(x=>x[0]===b).map(x=>x[1]).reduce((x,y)=>y.p<x.p?y:x);
+  return{hub:s[0].hub,s,a,b,w,bar:w.reduce((t,x)=>t+(x[1]-x[0])/M,0),inn,out:{...first,m:add},last:Math.min(...s.map(i=>i.dep-P0(i)*M)),price:s.reduce((t,i)=>t+i.price,0),same:new Set(s.map(i=>i.n2+i.dep)).size===1,pub:!!PUB[s[0].hub]}}
+// Kandydaci dla ekipy: każde możliwe otwarcie wspólnego okna, wspólny lot dalej i najtańsze pary. Bez liczenia wszystkich kombinacji.
+function combos(rows){
+  if(rows.length===1)return rows[0].map(i=>[i]);
+  const P=S.p,A=i=>i.arr+(i.one?P.exit:P.sexit)*M,B=i=>i.dep-(i.one?P.gate:P.sgate)*M,out=[],best=(l,f)=>l.reduce((x,y)=>f(y)>f(x)?y:x),add=x=>{if(x.every(Boolean))out.push(x)};
+  for(const t of new Set(rows.flat().map(A))){const fit=rows.map(r=>r.filter(i=>A(i)<=t&&B(i)>t));if(fit.some(l=>!l.length))continue;add(fit.map(l=>best(l,B)));add(fit.map(l=>best(l,i=>-i.price)));add(fit.map(l=>best(l,i=>late(i.c2,i.n2,i.dep).p)))}
+  for(const k of new Set(rows[0].map(i=>i.n2+i.dep))){const fit=rows.map(r=>r.filter(i=>i.n2+i.dep===k));if(fit.every(l=>l.length)){add(fit.map(l=>best(l,i=>-A(i))));add(fit.map(l=>best(l,i=>-i.price)))}}
+  let c=[[]];for(const r of rows){const l=r.slice().sort((x,y)=>x.price-y.price).slice(0,12);c=c.flatMap(z=>l.map(i=>[...z,i]))}
+  const seen=new Set();return[...out,...c].filter(z=>{const k=z.map(i=>i.n1+i.dep1+i.n2+i.dep).join();return!seen.has(k)&&seen.add(k)})}
 function build(){
-  const P=S.p,by={};for(const i of data.its){const h=by[i.hub]??={};(h[i.o]??=[]).push(i)}
-  plans=[];
-  for(const[hub,h]of Object.entries(by)){
-    if(data.origins.some(o=>!h[o]))continue;
-    let sets=[[]];for(const o of data.origins)sets=sets.flatMap(s=>h[o].map(i=>[...s,i])).slice(0,6000);
-    let ps=sets.map(s=>{const a=Math.max(...s.map(i=>i.arr+(i.one?P.exit:P.sexit)*M)),b=Math.min(...s.map(i=>i.dep-(i.one?P.gate:P.sgate)*M)),bar=b>a?openMin(a,b):0;
-      const inn=Math.max(...s.map(i=>late(i.c1,i.n1,i.arr-i.d1*M).m)),L=s.map(i=>late(i.c2,i.n2,i.dep)),out=L.reduce((x,y)=>y.m<x.m?y:x);
-      return{hub,s,a,b,bar,inn,out,exp:Math.max(0,bar-inn+out.m),price:s.reduce((x,i)=>x+i.price,0),same:new Set(s.map(i=>i.n2+i.dep)).size===1,pub:!!PUB[hub]}}).filter(p=>p.bar>=30);
-    if(data.origins.length>1){const x=ps.slice().sort((p,q)=>q.exp-p.exp).slice(0,2),c=ps.slice().sort((p,q)=>p.price-q.price)[0];ps=[...new Set([...x,...(c?[c]:[])])]}
-    plans.push(...ps)}
-  const k=$('#sort').value;plans.sort((p,q)=>k==='price'?p.price-q.price:k==='late'?q.out.p-p.out.p:k==='pub'&&p.pub!==q.pub?q.pub-p.pub:q.exp-p.exp);plans=plans.slice(0,15);
-}
+  const by={};for(const i of data.its){const h=by[i.hub]??={};(h[i.o]??=[]).push(i)}
+  const k=$('#sort').value,cmp=(p,q)=>(k==='price'?p.price-q.price:k==='late'?q.out.p-p.out.p:k==='pub'?q.pub-p.pub:0)||q.bar-p.bar||p.price-q.price;
+  plans=[];for(const h of Object.values(by)){if(data.origins.some(o=>!h[o]))continue;const ps=combos(data.origins.map(o=>h[o])).map(calc).filter(p=>p.bar>=30).sort(cmp);plans.push(...(data.origins.length>1?ps.slice(0,3):ps))}
+  plans=plans.sort(cmp).slice(0,15)}
+const barTxt=p=>wins(p.a,p.b).map(x=>hm(x[0])+'–'+hm(x[1])).join(' i ');
+const delayTxt=p=>{const n=Math.round(p.out.m-p.inn);return`Szansa, że lot dalej się spóźni: <b>${share(p.out.p)}</b>. Średni wpływ opóźnień na czas przy barze: ${n>=0?'+':'−'}${Math.abs(n)} min.${p.out.cyc?' <b>Ten lot spóźnia się regularnie.</b>':''}`};
 const share=p=>Math.round(p*100)+'%';
 function lanes(p,to){
   const st=i=>i.arr-i.d1*M,en=i=>i.dep+i.d2*M,x0=Math.min(...p.s.map(st)),x1=Math.max(...p.s.map(en)),w=(a,b)=>Math.max(0,(b-a)/(x1-x0)*100).toFixed(2)+'%';
-  return p.s.map(i=>`<div class="lane"><small><span><b>${esc(i.o)} ${hm(i.dep1)}</b> → ${esc(i.city)} ${hm(i.arr)}</span><span>${hm(i.dep)}${dm(i.dep)!==dm(i.arr)?' ('+dm(i.dep)+')':''} → <b>${esc(to)} ${hm(i.arr2)}</b></span></small><div class="track"><i class="e" style="width:${w(x0,st(i))};padding:0"></i><i class="f" style="width:${w(st(i),i.arr)}">${esc(i.n1)}</i><i class="g" style="width:${w(i.arr,p.a)};padding:0"></i><i class="b" style="width:${w(p.a,p.b)}">bar ${hm(p.a)}–${hm(p.b)}</i><i class="g" style="width:${w(p.b,i.dep)};padding:0"></i><i class="f" style="width:${w(i.dep,en(i))}">${esc(i.n2)}</i></div></div>`).join('')}
+  const day=new Set(p.s.map(i=>dm(i.dep1))).size>1;
+  return p.s.map(i=>`<div class="lane"><small><span>${day?dm(i.dep1)+' ':''}<b>${esc(i.o)} ${hm(i.dep1)}</b> → ${hm(i.arr)} · ${esc(i.n1)}</span><span>${esc(i.n2)} · ${hm(i.dep)}${dm(i.dep)!==dm(i.arr)?' ('+dm(i.dep)+')':''} → <b>${esc(to)} ${hm(i.arr2)}</b></span></small><div class="track" aria-hidden="true"><i class="e" style="width:${w(x0,st(i))};padding:0"></i><i class="f" style="width:${w(st(i),i.arr)};padding:0"></i><i class="g" style="width:${w(i.arr,p.a)};padding:0"></i>${bars(p,w)}<i class="g" style="width:${w(p.b,i.dep)};padding:0"></i><i class="f" style="width:${w(i.dep,en(i))};padding:0"></i></div></div>`).join('')}
+function bars(p,w){let t=p.a,o='';for(const[a,b]of wins(p.a,p.b)){if(a>t)o+=`<i class="g" style="width:${w(t,a)};padding:0"></i>`;o+=`<i class="b" style="width:${w(a,b)}">bar</i>`;t=b}return o+(p.b>t?`<i class="g" style="width:${w(t,p.b)};padding:0"></i>`:'')}
 const safe=u=>/^https:\/\//.test(u||'')?u:'';
 function render(){
   build();
   $('#rt').textContent=`${data.origins.join(' + ')} → ${data.to}`;
-  $('#rn').textContent=(data.ex?'Przykład na prawdziwych lotach. ':'')+`Loty i ceny z Kiwi.com, stan z ${data.at}. Godziny lokalne. Cena za osobę${data.origins.length>1?' zsumowana po jednej z każdego miasta':''}, w jedną stronę.`;
+  $('#rn').textContent=(data.ex?'Przykład na prawdziwych lotach, wpisz swoją trasę powyżej. ':'')+`Loty i ceny z Kiwi.com, stan z ${data.at}. Godziny lokalne. Ceny w jedną stronę${data.origins.length>1?', razem za po jednej osobie z każdego miasta':', za osobę'}.`;
   $('#list').innerHTML=plans.length?plans.map((p,n)=>card(p,n,data.to)).join(''):`<p>${data.its.length?(data.origins.length>1?'Brak lotniska, na którym cała ekipa miałaby co najmniej 30 minut razem.':'Znalezione przesiadki nie zostawiają 30 minut przy barze w godzinach otwarcia.'):'Kiwi.com nie zwróciło lotów z taką przesiadką.'} W „Więcej opcji” rozszerz zakres godzin albo zwiększ elastyczność daty.</p>`;
   renderSaved()
 }
 const pkey=p=>p.s.map(i=>i.o+i.n1+i.dep1+i.n2+i.dep).join('|');
-const last=p=>Math.min(...p.s.map(i=>i.dep-P0(i)*M));
 function card(p,n,to,saved){
-  const f=p.s[0],pub=PUB[p.hub],self=p.s.some(i=>!i.one),net=p.out.m-p.inn,isS=S.plans.some(x=>pkey(x)===pkey(p)),at=saved?'data-sv':'data-n';
-  return`<article class="card${n||saved?'':' first'}" ${at}="${n}"><div><div class="big">${dur(p.bar)}</div><div>przy barze</div><h3 style="margin-top:8px">${esc(f.city)} <span class="note">${esc(p.hub)}</span></h3><b>${p.price} zł</b> · ${dm(f.dep1)}</div>
-<div>${lanes(p,to)}<div class="row">${pub?`<span class="tag o">${esc(pub[0][0])}</span>`:''}${self?'<span class="tag r">osobne bilety</span>':'<span class="tag">jeden bilet</span>'}${p.s.length>1?`<span class="tag">${p.same?'dalej lecicie razem':'dalej różne loty'}</span>`:''}${p.out.cyc?'<span class="tag o">powtarzalne opóźnienie</span>':''}<span>Przy bramce o <b>${hm(last(p))}</b></span></div>
-<div class="row act">${saved?'<button class="ghost" type="button" data-a="del">Usuń</button>':`<button type="button" data-a="save"${isS?' disabled':''}>${isS?'Zapisany':'Zapisz plan'}</button>`}<button class="ghost" type="button" data-a="send">Wyślij ekipie</button>${p.s.map(i=>safe(i.url)?`<a href="${esc(i.url)}" target="_blank" rel="noopener">Bilet${p.s.length>1?': '+esc(i.o):''}, ${i.price} zł</a>`:'').join('')}</div>
-<details><summary>Opóźnienia i bary</summary><ul class="list"><li>Szansa, że lot dalej się spóźni: <b>${share(p.out.p)}</b>. Średni wpływ opóźnień na czas przy barze: ${net>=0?'+':'−'}${Math.abs(Math.round(net))} min.</li>${pub?pub.map(b=>`<li>${esc(b[1])}</li>`).join(''):''}<li><a href="https://www.google.com/maps/search/${encodeURIComponent('bar lotnisko '+p.hub+' '+f.city)}" target="_blank" rel="noopener">Pokaż bary na mapie</a></li>${self?'<li>Osobne bilety: odbierasz bagaż, przechodzisz kontrolę od nowa, a spóźnienie na drugi lot to nowy bilet na Twój koszt.</li>':''}${self&&/Brytania/.test(f.country)?'<li>W Wielkiej Brytanii przechodzisz granicę: potrzebny paszport i zwykle ETA.</li>':''}</ul>${saved?'':[...new Set(p.s.map(i=>i.n2))].map(x=>`<label style="margin-top:12px">Ostatnie opóźnienia ${esc(x)} (min, po przecinku)<input data-h="${esc(x)}" placeholder="np. 22, 0, 35, 41, 18" value="${esc((S.hist[x]||[]).join(', '))}"></label><p class="note">Sprawdzisz je w <a href="https://www.flightradar24.com/data/flights/${encodeURIComponent(x.toLowerCase())}" target="_blank" rel="noopener">historii lotu we Flightradar24</a>. Od 3 wpisów liczę z nich, a nie ze średniej linii.</p>`).join('')}</details></div></article>`}
+  const f=p.s[0],pub=PUB[p.hub],self=p.s.some(i=>!i.one),isS=S.plans.some(x=>pkey(x)===pkey(p)),at=saved?'data-sv':'data-n';
+  return`<article class="card${n||saved?'':' first'}" ${at}="${n}"><div><div class="big">${dur(p.bar)}</div><div>przy barze</div><h3 style="margin-top:8px">${esc(f.city)} <span class="note">${esc(p.hub)}</span></h3><b>${p.price} zł${p.s.length>1?' razem':''}</b> · ${dm(f.dep1)}</div>
+<div>${lanes(p,to)}<div class="row">${pub?`<span class="tag o">${esc(pub[0][0])}</span>`:''}${self?'<span class="tag r">osobne bilety</span>':'<span class="tag">jeden bilet</span>'}${p.s.length>1?`<span class="tag">${p.same?'dalej lecicie razem':'dalej różne loty'}</span>`:''}</div><p>Bar <b>${barTxt(p)}</b>, przy bramce o <b>${hm(p.last)}</b>.</p>
+<div class="row act">${saved?'<button class="ghost" type="button" data-a="del">Usuń</button>':`<button type="button" data-a="save"${isS?' disabled':''}>${isS?'Zapisany':'Zapisz plan'}</button><a href="#plany"${isS?'':' hidden'}>Zobacz w Planach</a>`}<button class="ghost" type="button" data-a="send">Wyślij ekipie</button>${p.s.map(i=>safe(i.url)?`<a href="${esc(i.url)}" target="_blank" rel="noopener">Bilet${p.s.length>1?': '+esc(i.o):''}, ${i.price} zł</a>`:'').join('')}</div>
+<details><summary>Opóźnienia i bary</summary><ul class="list"><li data-d>${delayTxt(p)}</li>${pub?pub.map(b=>`<li>${esc(b[1])}</li>`).join(''):''}<li><a href="https://www.google.com/maps/search/${encodeURIComponent('bar lotnisko '+p.hub+' '+f.city)}" target="_blank" rel="noopener">Pokaż bary na mapie</a></li>${self?'<li>Osobne bilety: odbierasz bagaż, przechodzisz kontrolę od nowa, a spóźnienie na drugi lot to nowy bilet na Twój koszt.</li>':''}${self&&/Brytania/.test(f.country)?'<li>W Wielkiej Brytanii przechodzisz granicę: potrzebny paszport i zwykle ETA.</li>':''}</ul>${saved?'':[...new Set(p.s.map(i=>i.n2))].map(x=>`<label style="margin-top:12px">Ostatnie opóźnienia ${esc(x)} (min, po przecinku)<input data-h="${esc(x)}" placeholder="np. 22, 0, 35, 41, 18" value="${esc((S.hist[x]||[]).join(', '))}"></label><p class="note">Sprawdzisz je w <a href="https://www.flightradar24.com/data/flights/${encodeURIComponent(x.toLowerCase())}" target="_blank" rel="noopener">historii lotu we Flightradar24</a>. Od 3 wpisów liczę z nich, a nie ze średniej linii.</p>`).join('')}</details></div></article>`}
 function renderSaved(){$('#saved').innerHTML=S.plans.length?S.plans.map((p,n)=>card(p,n,p.to,1)).join(''):'<p>Nie masz jeszcze planu. Znajdź przesiadkę i wybierz „Zapisz plan”.</p><p><a href="#szukaj">Przejdź do wyszukiwania</a></p>'}
-const P0=i=>i.one?S.p.gate:Math.min(35,S.p.sgate);
 {const A=Object.entries(AIR).sort((a,b)=>b[1][1]-a[1][1]);$('#air').innerHTML=A.map(([c,a])=>`<div class="bar${a[1]>=25?' h':''}"><span>${a[0]}${a[3]?'*':''}</span><i style="width:${a[1]/45*100}%"></i><b>${String(a[1]).replace('.',',')}%</b></div>`).join('')}
 $('#pubs').innerHTML=Object.entries(PUB).map(([k,v])=>`<div><h3>${CITY[k]} <span class="note">${k}</span></h3>${v.map(b=>`<p><b>${b[0]}.</b> ${b[1]} <a href="${b[2]}">Źródło</a></p>`).join('')}</div>`).join('');
 const params=()=>$('#params').innerHTML=Object.entries(PN).map(([k,l])=>`<label>${l}<input type="number" min="0" max="${k==='open'||k==='close'?24:240}" data-p="${k}" value="${+S.p[k]}"></label>`).join('');
 const QK=['from','to','date','flex','min','max'];const fill=()=>{for(const k of QK)$('#'+k).value=S.q[k];$('#night').checked=S.q.night};
-const say=t=>$('#status').textContent=t;
+const say=t=>{$('#status').textContent=t;$('#status').scrollIntoView?.({block:'nearest'})};
 
 /*MCP*/
 const J=x=>{try{return JSON.parse(x)}catch(e){return null}};
@@ -179,38 +194,45 @@ function unpack(p){if(typeof p==='string')p=J(p);if(p&&!p.itineraries)p=p.struct
   if(p&&!p.itineraries&&p.result)p=p.result;if(!p||!Array.isArray(p.itineraries))throw{code:'format',message:p&&p.error};return p.itineraries}
 /*/MCP*/
 async function kiwi(input){if(!mcp)return unpack(await direct(input));const r=await mcp.callTool('Kiwi.com','search-flight',input);return unpack(r&&typeof r==='object'&&'payload'in r?r.payload:r)}
-function norm(it,o){
+function norm(it,o){try{return norm0(it,o)}catch(e){return null}}
+function norm0(it,o){
   const b=it&&it.outbound,s=b&&b.segments;if(!s||s.length!==2||s[0].to!==s[1].from)return null;const[x,y]=s,id=String(it.id||'').split('|').map(z=>z.replace(/_\d+$/,''));
-  const r={o,hub:x.to,city:x.toCity||x.to,country:x.toCountry||'',dep1:ts(x.departureTime),arr:ts(x.arrivalTime),n1:String(x.flightNumber),d1:x.durationSeconds/60,dep:ts(y.departureTime),arr2:ts(y.arrivalTime),n2:String(y.flightNumber),d2:y.durationSeconds/60,c1:x.carrier,c2:y.carrier,price:Math.round(+it.price),one:id.length<2||id[0]===id[1],url:it.bookingUrl};
+  const r={o,hub:x.to,city:x.toCity||x.to,country:x.toCountry||'',dep1:ts(x.departureTime),arr:ts(x.arrivalTime),n1:String(x.flightNumber),d1:x.durationSeconds/60,dep:ts(y.departureTime),arr2:ts(y.arrivalTime),n2:String(y.flightNumber),d2:y.durationSeconds/60,c1:x.carrier,c2:y.carrier,price:it.price==null?NaN:Math.round(+it.price),one:id.length===2&&id[0]===id[1],url:it.bookingUrl};
   return[r.dep1,r.arr,r.dep,r.arr2,r.d1,r.d2,r.price].every(Number.isFinite)?r:null}
 const ERR={offline:'Brak połączenia z Kiwi.com. Sprawdź internet i spróbuj ponownie.',not_granted:'Bez zgody na Kiwi.com nie mogę szukać lotów. Uruchom wyszukiwanie ponownie i zezwól na dostęp.',server_not_connected:'Kiwi.com nie jest podłączone. Dodaj je w łącznikach Claude.',rate_limited:'Za dużo zapytań do Kiwi.com. Spróbuj za chwilę.'};
+$('#form').addEventListener('invalid',e=>{const d=e.target.closest('details');if(d&&!d.open){d.open=true;say('Popraw zaznaczone pole w „Więcej opcji”.')}},true);
 $('#form').addEventListener('submit',async e=>{e.preventDefault();
   for(const k of QK)S.q[k]=$('#'+k).value.trim();S.q.night=$('#night').checked;save();
-  const q=S.q,origins=[...new Set(q.from.split(',').map(x=>x.trim()).filter(Boolean))].slice(0,3),lo=+q.min,hi=+q.max;
+  const q=S.q,origins=q.from.split(',').map(x=>x.trim()).filter((x,i,l)=>x&&l.findIndex(y=>y.toLocaleLowerCase('pl')===x.toLocaleLowerCase('pl'))===i).slice(0,3),lo=+q.min,hi=+q.max;
   if(!origins.length||!q.to)return say('Wpisz miasto startu i cel.');
   if(hi<=lo)return say('Górna granica przesiadki musi być większa od dolnej.');
   if(!mcp&&window.claude)return say('Podłącz Kiwi.com w łącznikach Claude i otwórz stronę ponownie. Poniżej zostaje poprzedni wynik.');
   const st=Math.max(1,Math.ceil((hi-lo)/3)),B=[];for(let a=lo;a<hi;a+=st)B.push([a,Math.min(hi,a+st)]);
-  $('#go').disabled=true;const its=new Map();let bad=null,ok=0;
+  $('#go').disabled=true;const L=$('#list');L.setAttribute('aria-busy','true');L.innerHTML='<p>Szukam lotów. To może potrwać kilkanaście sekund.</p>';$('#rt').textContent=`${origins.join(' + ')} → ${q.to}`;$('#rn').textContent='';const its=new Map(),miss=[];let bad=null,ok=0;
+  const done=()=>{$('#go').disabled=false;L.removeAttribute('aria-busy')};
+  try{
   for(const o of origins){say(`Szukam przesiadek: ${o} → ${q.to}…`);
     const rs=await Promise.allSettled(B.map(([a,b])=>kiwi({flyFrom:o,flyTo:q.to,departureDate:q.date.split('-').reverse().join('/'),departureDateFlexDays:+q.flex,currency:'PLN',locale:'pl',max_sector_stopovers:1,stopover_from:a,stopover_to:b,allow_overnight_stopovers:q.night,allow_diff_airport_connection:false,sort:'price'})));
+    if(rs.every(r=>r.status!=='fulfilled'))miss.push(o);
     for(const r of rs)if(r.status==='fulfilled'){ok++;for(const it of r.value){const x=norm(it,o);if(x&&x.dep-x.arr>=lo*36e5-1&&x.dep-x.arr<=hi*36e5+1){const k=o+x.n1+x.dep1+x.n2+x.dep;if(!its.has(k)||its.get(k).price>x.price)its.set(k,x)}}}else bad=r.reason||{};
-    if(bad&&ERR[bad.code])break}
-  $('#go').disabled=false;
-  if(!ok||(bad&&ERR[bad.code]))return say(ERR[bad&&bad.code]||'Kiwi.com nie odpowiedziało. Sprawdź nazwy miast i spróbuj ponownie.');
-  data={origins,to:q.to,date:q.date,its:[...its.values()],at:new Date().toLocaleString('pl-PL',{dateStyle:'short',timeStyle:'short'})};render();
-  say(`Znaleziono ${data.its.length} połączeń z przesiadką.`+(bad?' Część zapytań się nie powiodła, więc lista może być niepełna.':''));$('#rt').scrollIntoView?.({block:'start'})});
+    if(bad&&ERR[bad.code]&&!ok)break}
+  }catch(x){bad=x}
+  done();
+  if(!ok||miss.length){render();return say(!ok||(bad&&ERR[bad.code])?ERR[bad&&bad.code]||'Kiwi.com nie odpowiedziało. Sprawdź nazwy miast i spróbuj ponownie.':`Kiwi.com nie odpowiedziało dla: ${miss.join(', ')}. Sprawdź nazwę i spróbuj ponownie.`)}
+  data={origins,to:q.to,date:q.date,its:[...its.values()],at:new Date().toLocaleString('pl-PL',{dateStyle:'short',timeStyle:'short'})};S.last=data;save();render();
+  $('#status').textContent=`Połączenia z przesiadką: ${data.its.length}.`+(bad?' Część zapytań się nie powiodła, więc lista może być niepełna.':'');$('#rt').focus({preventScroll:true});$('#rt').scrollIntoView?.({block:'start'})});
 $('#swap').addEventListener('click',()=>{const a=$('#from'),b=$('#to');if(a.value.includes(','))return say('Powrót szukaj osobno dla każdego miasta: zostaw jedno w polu „Skąd”.');[a.value,b.value]=[b.value,a.value];say('Zamieniono kierunek. Ustaw datę powrotu i szukaj.')});
 $('#sort').addEventListener('change',render);
-$('#list').addEventListener('change',e=>{const k=e.target.dataset.h;if(!k)return;const v=e.target.value.split(/[,;\s]+/).filter(Boolean).map(Number).filter(Number.isFinite).slice(0,60);if(v.length)S.hist[k]=v;else delete S.hist[k];save();render()});
-const planText=(p,to)=>`${to}, ${dm(p.s[0].dep1)}. Przesiadka: ${p.s[0].city} (${p.hub}), bar ${hm(p.a)}–${hm(p.b)} (${dur(p.bar)}). Przy bramce o ${hm(last(p))}.\n`+p.s.map(i=>`${i.o}: ${i.n1} ${hm(i.dep1)}–${hm(i.arr)}, dalej ${i.n2} ${hm(i.dep)}. ${i.price} zł, ${i.one?'jeden bilet':'osobne bilety'}. ${safe(i.url)}`).join('\n')+(PUB[p.hub]?`\nLokal: ${PUB[p.hub][0][0]}`:'');
+$('#list').addEventListener('input',e=>{const k=e.target.dataset.h;if(!k)return;const v=e.target.value.split(/[,;\s]+/).filter(Boolean).map(Number).filter(Number.isFinite).slice(0,60);if(v.length)S.hist[k]=v;else delete S.hist[k];save();
+  for(const c of $('#list').querySelectorAll('[data-n]')){const n=+c.dataset.n;plans[n]=calc(plans[n].s);c.querySelector('[data-d]').innerHTML=delayTxt(plans[n])}});
+const planText=(p,to)=>`${to}, ${dm(p.s[0].dep1)}. Przesiadka: ${p.s[0].city} (${p.hub}), bar ${barTxt(p)} (${dur(p.bar)}). Przy bramce o ${hm(p.last)}.\n`+p.s.map(i=>`${i.o}: ${dm(i.dep1)}, ${i.n1} ${hm(i.dep1)}–${hm(i.arr)}, dalej ${i.n2} ${hm(i.dep)}. ${i.price} zł, ${i.one?'jeden bilet':'osobne bilety'}. ${safe(i.url)}`).join('\n')+(PUB[p.hub]?`\nLokal: ${PUB[p.hub][0][0]}`:'');
 async function send(t,b){const N=window.Capacitor?.Plugins?.Share;
   try{if(N){await N.share({text:t});return}if(navigator.share){await navigator.share({text:t});return}}catch(e){if(/cancel|abort/i.test((e&&(e.name+e.message))||''))return}
   try{await navigator.clipboard.writeText(t);b.textContent='Skopiowano'}catch(x){b.textContent='Kopiowanie zablokowane'}}
 document.querySelector('main').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const c=b.closest('article'),sv=c.dataset.sv!=null,p=sv?S.plans[+c.dataset.sv]:plans[+c.dataset.n],k=b.dataset.a;
   if(k==='send')return send(planText(p,p.to||data.to),b);
-  if(k==='save'){S.plans.unshift({...p,to:data.to});b.disabled=true;b.textContent='Zapisany';renderSaved()}
-  if(k==='del'){S.plans.splice(+c.dataset.sv,1);render()}save()});
+  if(k==='save'){S.plans.unshift({...p,to:data.to});b.disabled=true;b.textContent='Zapisany';b.nextElementSibling.hidden=false;renderSaved()}
+  if(k==='del'){const n=+c.dataset.sv,[old]=S.plans.splice(n,1);render();const u=$('#undo');u.innerHTML='<p class="row">Usunięto plan. <button class="ghost" type="button">Cofnij</button></p>';u.querySelector('button').onclick=()=>{S.plans.splice(n,0,old);save();render();u.textContent=''}}save()});
 $('#params').addEventListener('change',e=>{const k=e.target.dataset.p;if(k){S.p[k]=Math.max(0,+e.target.value||0);save();render()}});
 $('#reset').addEventListener('click',()=>{S.p={...DEF};save();params();render()});
 function view(){const v=location.hash.slice(1),k=['plany','bary','linie'].includes(v)?v:'szukaj';for(const e of document.querySelectorAll('[data-v]'))e.hidden=e.dataset.v!==k;for(const a of document.querySelectorAll('nav a'))a.getAttribute('href')==='#'+k?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');scrollTo(0,0)}

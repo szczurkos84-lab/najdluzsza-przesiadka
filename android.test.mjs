@@ -15,7 +15,7 @@ await page.evaluate(d => { document.querySelector('#from').value = 'Gdańsk, Kra
 await page.waitForFunction(() => !document.querySelector('#go').disabled, null, { timeout: 240000 });
 const status = await page.textContent('#status');
 console.log('STATUS', status, '|', await page.textContent('#rt'), '|', (await page.textContent('#list')).slice(0, 260));
-check(/Znaleziono [1-9]/.test(status), 'prawdziwe wyszukiwanie dla dwóch miast');
+check(/przesiadką: [1-9]/.test(status), 'prawdziwe wyszukiwanie dla dwóch miast');
 if (await page.locator('[data-a=save]').count()) {
   await page.evaluate(() => document.querySelector('[data-a=save]').click());
   await page.evaluate(() => { location.hash = '#plany'; });
