@@ -5,7 +5,8 @@ const search = new Function(src + ';return async i=>unpack(await direct(i))')();
 const d = new Date(Date.now() + 45 * 864e5).toISOString().slice(0, 10).split('-').reverse().join('/');
 const base = { flyTo: 'Lizbona', departureDate: d, currency: 'PLN', locale: 'pl', max_sector_stopovers: 1, stopover_from: 4, stopover_to: 10, allow_overnight_stopovers: false, allow_diff_airport_connection: false, sort: 'price' };
 for (const flyFrom of ['Gdańsk', 'Kraków']) {
-  const its = await search({ ...base, flyFrom });
+  let its = [];
+  for (let i = 1; i <= 5 && !its.length; i++) { its = await search({ ...base, flyFrom }); if (!its.length) { console.log(flyFrom, 'pusta odpowiedź, próba', i); await new Promise(r => setTimeout(r, 2000 * i)); } }
   const two = its.filter(i => i.outbound?.segments?.length === 2);
   console.log(flyFrom, d, 'wyników:', its.length, 'z jedną przesiadką:', two.length, two[0]?.outbound.route?.join('-'), two[0]?.priceFormatted);
   if (!two.length) throw new Error('Brak lotów z przesiadką');
