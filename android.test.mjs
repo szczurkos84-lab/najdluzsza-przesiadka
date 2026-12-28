@@ -1,0 +1,26 @@
+// Uruchamia zainstalowaną aplikację na emulatorze i przechodzi drogę użytkownika.
+import { _android } from 'playwright';
+const pkg = 'pl.najdluzszaprzesiadka.app';
+const [dev] = await _android.devices();
+await dev.shell(`am start -n ${pkg}/.MainActivity`);
+const page = await (await dev.webView({ pkg }, { timeout: 90000 })).page();
+page.setDefaultTimeout(60000);
+await page.waitForSelector('#list article');
+const check = (ok, name) => { console.log(ok ? 'OK  ' : 'BŁĄD', name); if (!ok) process.exitCode = 1; };
+check(await page.evaluate(() => document.fonts.ready.then(() => document.fonts.check('16px "Yeseva One"'))), 'czcionka z pakietu');
+check(await page.evaluate(() => !!window.Capacitor?.Plugins?.Share), 'systemowe udostępnianie');
+check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'brak przewijania w bok');
+const date = new Date(Date.now() + 45 * 864e5).toISOString().slice(0, 10);
+await page.evaluate(d => { document.querySelector('#from').value = 'Gdańsk, Kraków'; document.querySelector('#to').value = 'Lizbona'; document.querySelector('#date').value = d; document.querySelector('#go').click(); }, date);
+await page.waitForFunction(() => !document.querySelector('#go').disabled, null, { timeout: 240000 });
+const status = await page.textContent('#status');
+console.log('STATUS', status, '|', await page.textContent('#rt'), '|', (await page.textContent('#list')).slice(0, 260));
+check(/Znaleziono [1-9]/.test(status), 'prawdziwe wyszukiwanie dla dwóch miast');
+if (await page.locator('[data-a=save]').count()) {
+  await page.evaluate(() => document.querySelector('[data-a=save]').click());
+  await page.evaluate(() => { location.hash = '#plany'; });
+  await page.reload(); await page.waitForSelector('#saved article');
+  check(await page.locator('#saved article').count() === 1, 'plan zapisany po ponownym otwarciu');
+}
+await dev.screenshot({ path: 'ekran.png' });
+await dev.close();

@@ -1,0 +1,7 @@
+{
+  "appId": "pl.najdluzszaprzesiadka.app",
+  "appName": "Przesiadka",
+  "webDir": "www",
+  "backgroundColor": "#c4122f",
+  "plugins": { "CapacitorHttp": { "enabled": true } }
+}
