@@ -278,14 +278,18 @@ function motion(){const on=S.anim??!rm.matches;document.documentElement.classLis
 rm.addEventListener?.('change',motion);
 $('#anim').addEventListener('change',e=>{S.anim=e.target.checked;save();motion()});$('#motion').addEventListener('click',()=>{S.anim=true;save();motion()});
 $('#ver').textContent=BUILD?'Masz wersję '+BUILD.v+'.':'Ta wersja działa w Claude i aktualizuje się sama.';$('#chk').hidden=!BUILD;
+async function getJ(url){const H=window.Capacitor?.Plugins?.CapacitorHttp;let st,d;
+  if(H){const r=await H.request({url,method:'GET',headers:{'User-Agent':'przesiadka'},responseType:'text',connectTimeout:15e3,readTimeout:15e3});st=r.status;d=r.data}else{const r=await fetch(url);st=r.status;d=await r.text()}
+  if(st<200||st>299)throw Error('HTTP '+st);if(typeof d==='string')d=J(d);if(!d)throw Error('format');return d}
 async function update(quiet){const out=$('#updres');if(!quiet){out.innerHTML='<p>Sprawdzam…</p>';$('#chk').disabled=true}
-  try{const r=await fetch(`https://api.github.com/repos/${REPO}/releases/latest`,{headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw r;const j=J(await r.text()),n=+String(j.tag_name).split('.').pop(),v=String(j.tag_name).replace(/^v/,'');if(!Number.isFinite(n))throw j;
+  try{let x;try{x=await getJ(`https://github.com/${REPO}/releases/latest/download/wersja.json`)}catch(e){const j=await getJ(`https://api.github.com/repos/${REPO}/releases/latest`),v=String(j.tag_name).replace(/^v/,'');x={v,n:+v.split('.').pop(),sig:(/Podpis: (\w+)/.exec(j.body)||[])[1]}}
+    const n=+x.n,v=String(x.v);if(!Number.isFinite(n)||!n)throw Error('format');
     S.chk=Date.now();save();
     if(n<=BUILD.n){if(!quiet)out.innerHTML='<p>Masz najnowszą wersję.</p>';return}
-    const same=BUILD.sig!=='tymczasowy'&&String(j.body).includes('Podpis: '+BUILD.sig);
+    const same=BUILD.sig!=='tymczasowy'&&x.sig===BUILD.sig;
     out.innerHTML=`<p><b>Jest nowa wersja ${esc(v)}.</b> ${same?'Pobierz plik i otwórz go. Zainstaluje się na obecnej wersji, a plany zostaną.':'Pobierz plik, potem odinstaluj obecną wersję i otwórz pobrany plik. Zapisane plany znikną, więc wyślij je najpierw ekipie.'}</p><a class="dl" target="_blank" rel="noopener" href="https://github.com/${REPO}/releases/latest/download/przesiadka.apk">Pobierz wersję ${esc(v)}</a>`;
     $('#newv').innerHTML=`Jest nowa wersja ${esc(v)}. <a href="#wiecej">Zaktualizuj</a>`;$('#newv').hidden=false;
-  }catch(e){if(!quiet)out.innerHTML='<p>Nie udało się sprawdzić aktualizacji. Sprawdź internet i spróbuj za chwilę.</p>'}finally{$('#chk').disabled=false}}
+  }catch(e){out.dataset.err=String(e&&e.message||e);if(!quiet)out.innerHTML='<p>Nie udało się sprawdzić aktualizacji. Sprawdź internet i spróbuj za chwilę.</p>'}finally{$('#chk').disabled=false}}
 $('#chk').addEventListener('click',()=>update(false));
 const planText=(p,to)=>`${to}, ${dm(p.s[0].dep1)}. Przesiadka: ${p.s[0].city} (${p.hub}), bar ${barTxt(p)} (${dur(p.bar)}). Przy bramce o ${hm(p.last)}.\n`+p.s.map(i=>`${i.o}: ${dm(i.dep1)}, ${i.n1} ${hm(i.dep1)}–${hm(i.arr)}, dalej ${i.n2} ${hm(i.dep)}. ${i.price} zł, ${i.one?'jeden bilet':'osobne bilety'}. ${safe(i.url)}`).join('\n')+(PUB[p.hub]?`\nLokal: ${PUB[p.hub][0][0]}`:'');
 async function send(t,b){const N=window.Capacitor?.Plugins?.Share;
