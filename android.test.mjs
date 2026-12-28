@@ -26,5 +26,14 @@ if (await page.locator('[data-a=save]').count()) {
 await dev.screenshot({ path: 'plany.png' });
 await page.evaluate(() => { location.hash = '#szukaj'; scrollTo(0, 0); });
 await page.waitForTimeout(800);
+const pos = () => page.evaluate(() => getComputedStyle(document.querySelector('.plane')).transform);
+if (await page.evaluate(() => !document.querySelector('#motion').hidden)) { console.log('System ogranicza animacje, włączam w aplikacji'); await page.evaluate(() => document.querySelector('#motion').click()); }
+const p1 = await pos(); await page.waitForTimeout(1500);
+check(p1 !== await pos(), 'samolot się porusza');
 await dev.screenshot({ path: 'ekran.png' });
+await page.evaluate(() => { location.hash = '#wiecej'; document.querySelector('#chk').click(); });
+await page.waitForFunction(() => !document.querySelector('#chk').disabled);
+const upd = await page.textContent('#ver') + ' ' + await page.textContent('#updres');
+check(/Masz wersję 1\.0\.\d+/.test(upd) && /najnowszą|nowa wersja/.test(upd), 'aktualizacja: ' + upd);
+await dev.screenshot({ path: 'plany.png' });
 await dev.close();
