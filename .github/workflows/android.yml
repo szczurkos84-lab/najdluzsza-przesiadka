@@ -66,5 +66,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          FILES="przesiadka.apk"; [ -f ekran.png ] && FILES="$FILES ekran.png plany.png"
+          echo "{\"v\":\"1.0.$GITHUB_RUN_NUMBER\",\"n\":$GITHUB_RUN_NUMBER,\"sig\":\"$APP_SIG\"}" > wersja.json; cat wersja.json
+          FILES="przesiadka.apk wersja.json"; [ -f ekran.png ] && FILES="$FILES ekran.png wiecej.png"
           gh release create "v1.0.$GITHUB_RUN_NUMBER" $FILES --title "Przesiadka 1.0.$GITHUB_RUN_NUMBER" --notes "Wersja testowa na Androida. Pobierz przesiadka.apk na telefon i otwórz plik. Podpis: $APP_SIG" --latest
