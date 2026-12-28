@@ -21,6 +21,20 @@ jobs:
       - run: npm install --no-audit --no-fund
       - name: Wyszukiwanie na żywo
         run: npm run test:live
+      - name: Klucz podpisu
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          echo "APP_N=$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+          SIG=tymczasowy
+          if [ -n "$KS" ]; then
+            mkdir -p ~/.android
+            printf %s "$KS" | tr -d ' \r\n' | base64 -d > ~/.android/debug.keystore
+            SIG=$(keytool -list -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey 2>/dev/null | grep 'SHA256:' | head -1 | sed 's/.*SHA256: //' | tr -d ': ' | tr A-F a-f)
+            [ ${#SIG} -eq 64 ]
+          fi
+          echo "APP_SIG=$SIG" >> "$GITHUB_ENV"
+          echo "Podpis: $SIG"
       - name: Projekt Androida
         run: |
           npm run build
@@ -32,6 +46,9 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon -q
       - run: cp android/app/build/outputs/apk/debug/app-debug.apk przesiadka.apk && ls -l przesiadka.apk
+      - name: Zgodność podpisu
+        if: env.APP_SIG != 'tymczasowy'
+        run: $(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner verify --print-certs przesiadka.apk | grep -i "$APP_SIG"
       - name: Dostęp do emulatora
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -49,5 +66,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          FILES="przesiadka.apk"; [ -f ekran.png ] && FILES="$FILES ekran.png"
-          gh release create "v1.0.$GITHUB_RUN_NUMBER" $FILES --title "Przesiadka 1.0.$GITHUB_RUN_NUMBER" --notes "Wersja testowa na Androida. Pobierz przesiadka.apk na telefon i otwórz plik." --latest
+          FILES="przesiadka.apk"; [ -f ekran.png ] && FILES="$FILES ekran.png plany.png"
+          gh release create "v1.0.$GITHUB_RUN_NUMBER" $FILES --title "Przesiadka 1.0.$GITHUB_RUN_NUMBER" --notes "Wersja testowa na Androida. Pobierz przesiadka.apk na telefon i otwórz plik. Podpis: $APP_SIG" --latest
